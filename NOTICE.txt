@@ -7,6 +7,6 @@ GoBtKeeper independently implemented the device-class check change
 using the two patch locations and instruction values. The corrected
 btfree fork informed the use of instruction checks and cache synchronization.
 
-RC6 verifies live modules using SHA-256 fingerprints, relocation hints
+RC7 verifies live modules using SHA-256 fingerprints, relocation hints
 and explicit patch and address checks. The fingerprints were generated
 locally. No firmware images or reference instruction arrays are included.

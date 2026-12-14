@@ -8,7 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define GBR_VERSION_STR "0.1.0-rc6"
+#define GBR_VERSION_STR "0.1.0-rc7"
 #define GBR_BUILD_ID    0x0143u
 
 /* PRO-B10 passes the final PRX path, including its NUL, to module_start. */
@@ -61,7 +61,8 @@ typedef struct {
     uint32_t cooldown_ms;        /* restart_cooldown_ms    5000..600000, 20000 */
     uint32_t only_if_bt_enabled; /* fixed 1 in this build (0 is refused, warn bit) */
     uint32_t vsh, game, pops;    /* restart_vsh / restart_game / restart_pops */
-    uint32_t diag;               /* restart_diagnostic 0 attempts only, 1 +boot/refusals, 2 +samples */
+    uint32_t diag;               /* restart_diagnostic 0 off, 1 events, 2 samples and paths */
+    uint32_t speaker_fallback;   /* 6.60 XMB after automatic recovery */
     uint32_t monitor_s;          /* restart_monitor_s      10..600, 120 */
     uint32_t settle_ms;          /* restart_settle_ms      0..10000, 2000 */
     uint32_t confirm_ms;         /* restart_confirm_ms     500..30000, 3000 */
@@ -159,7 +160,7 @@ int gbr_obs_configured(const gbr_obs *o);
 /* -------------------------------------------------------------- event log */
 typedef struct { uint32_t t_ms; uint16_t code, att; int32_t a, b, c; } gbr_ent;
 #define GBR_LOG_MAX 64u
-typedef struct { gbr_ent e[GBR_LOG_MAX]; uint32_t head, count, dropped; } gbr_log;
+typedef struct { gbr_ent e[GBR_LOG_MAX]; uint32_t head, count, dropped, disabled; } gbr_log;
 enum {
     GBR_L_BOOT = 1, GBR_L_CONFIG, GBR_L_CONFIG2, GBR_L_SETUP, GBR_L_HOLD_SHORT, GBR_L_TRIGGER,
     GBR_L_REFUSED, GBR_L_PRE_IMP, GBR_L_PRE_DEV, GBR_L_OFF_REQ, GBR_L_OFF_RET, GBR_L_OFF_OK,

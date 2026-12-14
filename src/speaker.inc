@@ -33,7 +33,9 @@ static u32 speaker_state(void)
 
 static void speaker_snapshot(void)
 {
-    u32 p = speaker_identity() ? speaker_state() : 0;
+    u32 p;
+    if (!r_cfg.diag) return;
+    p = speaker_identity() ? speaker_state() : 0;
     restart_log(GBR_L_DETACH, r_obs.handle, r_obs.astate, p ? (s32)_lw(g_asd_flag) : -1);
     restart_log(GBR_L_SLOTS, p ? (s32)_lw(p+880) : -2, p ? (s32)_lw(p+888) : -2, r_obs.mute);
 }
@@ -122,7 +124,7 @@ static void speaker_reconnect(u32 now)
 
 static void speaker_sample(int previous, u32 now)
 {
-    if (r_mode != GBR_MODE_VSH || g_devkit != GBK_DEVKIT_660 || !r_cfg.diag ||
+    if (r_mode != GBR_MODE_VSH || g_devkit != GBK_DEVKIT_660 || !r_cfg.speaker_fallback ||
         sp_phase == SP_STOP || sp_phase == SP_QUEUE) return;
     if (sp_phase == SP_RETURN) {
         if (now-sp_last >= 1000000u) {

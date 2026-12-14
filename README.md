@@ -8,16 +8,14 @@ I used Codex, Claude and Mistral to help develop and document this plugin.
 
 GO Enhance Your Bluetooth! helps your PSP Go pair with more Bluetooth headphones and start playing audio automatically.
 
-**Speaker fallback on 6.60.** For three minutes after automatic Bluetooth recovery on return to the XMB, a disconnect lasting five seconds can switch audio to the PSP speakers. Keep the volume low. Set `restart_diagnostic=0` to disable this feature.
-
 **Connected but no sound?** Hold **L + R + START** for **3 seconds**, then release. Give your headphones about 30 seconds to reconnect. Some take longer.
 
 <p align="center"><a name="instructions"></a><img src="assets/instructions.png" width="800" alt="Instructions"></p>
 
 **Installation on PRO-B**
 
-1. [Download GOBTENHANCED 0.1.0-rc6](https://github.com/Lolight2/GOBTENHANCED/releases/download/v0.1.0-rc6/GOBTENHANCED-0.1.0-rc6.zip) and unzip it.
-2. Copy the contents of `INTERNAL` to the root of your PSP Go’s internal storage. If you play games from a memory card, also copy the contents of `SD` to the root of the card. Keep your existing `gobt.ini` if upgrading.
+1. [Download GOBTENHANCED 0.1.0-rc7](https://github.com/Lolight2/GOBTENHANCED/releases/download/v0.1.0-rc7/GOBTENHANCED-0.1.0-rc7.zip) and unzip it.
+2. If you customized `gobt.ini`, back it up before upgrading. Copy the contents of `INTERNAL` to the root of your PSP Go’s internal storage. If you play games from a memory card, also copy the contents of `SD` to the root of the card. Reapply any custom settings to the new `gobt.ini`.
 3. In each drive’s `seplugins` folder, add the following line once to each file listed below. Create missing files and keep your other plugin entries.
 
    **Internal storage** (`vsh.txt`, `GAME.TXT` and `POPS.TXT`)<br>
@@ -30,14 +28,14 @@ GO Enhance Your Bluetooth! helps your PSP Go pair with more Bluetooth headphones
 
 Pair your headphones as usual, then close Bluetooth Settings.
 
-**Do your Bluetooth headphones stay connected but go silent when you launch a PSP or PS1 game?** If this happens often, set `restart_auto_mode=ON` in `ef0:/seplugins/gobt/gobt.ini` and restart the PSP. This restarts Bluetooth on game launch when headphones are connected.
+**Do your headphones go silent when a game starts?** If this happens often, set `restart_auto_mode=ON` in `ef0:/seplugins/gobt/gobt.ini` and restart the PSP. This restarts Bluetooth on game launch when headphones are connected.
 
 See the [user guide](GUIDE.md) to change the shortcut, adjust settings or troubleshoot audio.
 
 <p align="center"><img src="assets/compatibility.png" width="800" alt="Compatibility"></p>
 
 - Earlier builds were tested on a **PSP Go running 6.60 PRO-B10 with Infinity 2**.
-- RC6 has passed off-device tests. It still needs a hardware test.
+- RC7 has passed emulator tests and still needs verification on a PSP Go.
 - ARK-4, firmware 6.61 and other custom firmware remain untested.
 
 <p align="center"><img src="assets/license.png" width="800" alt="License"></p>
@@ -51,7 +49,7 @@ One plugin handles pairing, audio startup and Bluetooth recovery in the XMB, PSP
 
 Game launches use manual recovery by default. In either mode, the plugin can restart Bluetooth when returning to the XMB if the same audio connection is still active. A cold boot or a fresh connection does not trigger that restart.
 
-The plugin checks the loaded firmware before applying changes. RC6 uses SHA-256 fingerprints and builds without firmware files. See the [build and test instructions](BUILD.md).
+The plugin checks the loaded firmware before applying changes. It uses SHA-256 fingerprints and builds without firmware files. See the [build and test instructions](BUILD.md).
 
 </details>
 

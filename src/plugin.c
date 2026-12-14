@@ -1,4 +1,4 @@
-/* GO Enhance Your Bluetooth! 0.1.0-rc6. Preserved Keeper pairing, SDP and stream start with one
+/* GO Enhance Your Bluetooth! 0.1.0-rc7. Preserved Keeper pairing, SDP and stream start with one
  * lifecycle, one coordinator and one Sony-call executor for both features.
  * The radio operation uses Restart's verified impose paths and deadlines.
  */
@@ -130,6 +130,7 @@ static int g_ctx_n, g_ctx_written;
 
 static void logev(s32 code, s32 a, s32 b)
 {
+    if (!g_cfg.event_log) return;
     int intr = sceKernelCpuSuspendIntr(), i;
     u32 t = now_us();
     /* HW24: with astart_diag=1 the bounded, event-triggered diag lines are

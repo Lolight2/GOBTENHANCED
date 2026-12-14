@@ -1,12 +1,12 @@
 # GO Enhance Your Bluetooth!
 
-**GOBTENHANCED 0.1.0-rc6** for PSP Go
+**GOBTENHANCED 0.1.0-rc7** for PSP Go
 
-RC6 adds automatic speaker fallback after returning to the XMB on firmware 6.60. **Audio can play aloud if the earbuds lose their connection.** Keep the volume low until you know how your earbuds behave.
+The plugin helps your PSP Go pair with Bluetooth headphones and get sound back when a game goes silent. RC7 turns both diagnostic logs off by default.
 
 ## Hardware coverage
 
-On a PSP Go running 6.60 PRO-B10 with Infinity 2, RC5 recovered Bluetooth audio in PSP and PS1 games and on return to the XMB. An earlier test build also switched to the speaker after the earbuds went into their case. Repeated switching has passed emulator checks. RC6 itself, new pairing with this build, ARK-4, other custom firmware and 6.61 still need hardware verification.
+Earlier builds were tested on a PSP Go running 6.60 PRO-B10 with Infinity 2. RC7 has been checked in emulation. RC7 on hardware, ARK-4, other custom firmware and 6.61 remain unverified.
 
 ## Bluetooth recovery
 
@@ -19,13 +19,9 @@ On a PSP Go running 6.60 PRO-B10 with Infinity 2, RC5 recovered Bluetooth audio 
 
 After either kind of restart, allow around **30 seconds** for your earbuds to reconnect. Some take longer. The shortcut and normal automatic audio start work in both modes.
 
-### Putting earbuds away
+### Putting your headphones away
 
-For three minutes after a successful automatic XMB recovery on 6.60, the plugin watches for the earbuds to disconnect. If Bluetooth audio stays selected and the connection has been fully closed for at least five seconds, the plugin asks the PSP to switch back to its speakers. It leaves the radio on.
-
-If you take the earbuds out again, wait until you hear Bluetooth audio. A new stream must stay ready for at least two seconds before the next disconnect can trigger another switch. The three-minute window stays fixed. Muting the PSP, opening Bluetooth Settings, connecting USB or a reconnect during the wait can cancel the fallback.
-
-To keep output selection manual, set `restart_diagnostic=0`. This also reduces logging. The fallback stays off during games and on cold boot.
+On 6.60, if your headphones disconnect shortly after sound returns on the XMB, the PSP can switch to its speakers after a few seconds. This can also happen if you walk out of range. To choose the output yourself, set `speaker_fallback=0`.
 
 ## Settings
 
@@ -37,7 +33,7 @@ Edit **`ef0:/seplugins/gobt/gobt.ini`** on internal storage. It applies to the X
 | `restart_auto_mode=ON` | Also restart Bluetooth on eligible game launches. |
 | `restart_buttons=L+R+START` | Hold exactly these buttons. Join names with `+`. Examples include `L+R+SELECT` and `L+R+SQUARE`. |
 | `restart_hold_ms=3000` | Choose a hold time from 1000 to 10000 milliseconds. |
-| `restart_diagnostic=1` | Enables the XMB speaker fallback and startup logs. Use `0` for manual speaker selection and restart logs only. Use `2` for extra samples and game paths. |
+| `speaker_fallback=1` | Let the speakers take over after headphones disconnect on the XMB. Set to `0` for manual selection. |
 | `restart_mute=1` | Require mute before restarting Bluetooth. The plugin restores sound after Bluetooth audio returns and respects an existing mute or a manual unmute. Set to `0` to allow speaker output. |
 
 Use `L`, `R`, `START`, `SELECT`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `TRIANGLE`, `CIRCLE`, `CROSS` (also `X`) or `SQUARE`. Uppercase and lowercase both work. Release all buttons before using the shortcut again.
@@ -63,7 +59,11 @@ ARK-4 uses [PLUGINS.TXT](https://github.com/PSP-Archive/ARK-4/wiki/Plugins). Its
 
 ### Upgrading from GoBt
 
-Keep your existing INI to preserve custom settings. Earlier `restart_auto_mode=transition` settings still enable automatic restarts. Switch to `OFF` for manual recovery on launch. The shared `radio.state` and `mute.state` files carry cooldown and mute ownership across game changes. Leave them in place, including any pending `radio.next` file.
+If you use the default settings, replace the old INI with the one in the ZIP. If you customized it, keep a backup and copy your changes into the new file.
+
+To keep your old file instead, set `restart_diagnostic=0` and `event_log=0` to stop logging. Add `speaker_fallback=1` to enable automatic speaker switching. Files without that setting leave speaker selection manual.
+
+Earlier `restart_auto_mode=transition` settings still enable automatic restarts. Switch to `OFF` for manual recovery on launch. The shared `radio.state` and `mute.state` files carry cooldown and mute ownership across game changes. Leave them in place, including any pending `radio.next` file.
 
 ## Troubleshooting
 
@@ -73,4 +73,6 @@ If the plugin appears inactive, check that INTERNAL contains a readable `gobt.in
 
 If you see `MUTE_UNAVAILABLE`, allow internal storage to settle and release the buttons before retrying. If sound stays muted after a failed reconnection, you can unmute the PSP yourself. A damaged or future-dated timestamp can pause automatic recovery for ten minutes after the plugin rebuilds its history. A missing INI disables the plugin for that launch.
 
-Only `restart_diagnostic=2` includes game paths in new log entries. Review older logs before sharing them.
+### Optional logs
+
+Leave `restart_diagnostic=0` and `event_log=0` for normal use. To troubleshoot, temporarily set `restart_diagnostic=1` for recovery events in `gobt.log`, or `event_log=2` for failures in `gobt-audio.log`. Use `event_log=1` for all audio events. Level `restart_diagnostic=2` also records game paths. Review logs before sharing them. Turning logging off leaves existing logs untouched.

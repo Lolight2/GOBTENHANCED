@@ -68,7 +68,10 @@ void gbr_config_defaults(gbr_config *c)
     c->vsh = 1;
     c->game = 1;
     c->pops = 1;
-    c->diag = 1;
+    c->diag = 0;
+    /* Only the new INI opts in. Do not silently enable speaker output for
+     * an older installation that may have opted out through diagnostics. */
+    c->speaker_fallback = 0;
     c->monitor_s = 120;
     c->settle_ms = 2000;
     c->confirm_ms = 3000;
@@ -144,6 +147,13 @@ static void set_key(gbr_config *c, const char *k, size_t kn, const char *v, size
     else if (word_eq(k, kn, "restart_vsh")) set_num(c, &c->vsh, v, vn, 0, 1);
     else if (word_eq(k, kn, "restart_game")) set_num(c, &c->game, v, vn, 0, 1);
     else if (word_eq(k, kn, "restart_pops")) set_num(c, &c->pops, v, vn, 0, 1);
+    else if (word_eq(k, kn, "speaker_fallback")) {
+        uint32_t x;
+        if (!parse_u32(v, vn, &x) || x > 1) {
+            c->speaker_fallback = 0;
+            c->warn |= GBR_W_BAD_VALUE;
+        } else c->speaker_fallback = x;
+    }
     else if (word_eq(k, kn, "restart_diagnostic")) set_num(c, &c->diag, v, vn, 0, 2);
     else if (word_eq(k, kn, "restart_max_per_boot")) return; /* retired RC1 option */
     else if (word_eq(k, kn, "restart_monitor_s")) set_num(c, &c->monitor_s, v, vn, 10, 600);
@@ -284,12 +294,13 @@ int gbr_obs_configured(const gbr_obs *o)
 /* -------------------------------------------------------------- event log */
 void gbr_log_init(gbr_log *l)
 {
-    l->head = l->count = l->dropped = 0;
+    l->head = l->count = l->dropped = l->disabled = 0;
 }
 
 void gbr_log_put(gbr_log *l, uint32_t t_ms, int code, uint32_t att, int32_t a, int32_t b, int32_t c)
 {
     gbr_ent *e;
+    if (l->disabled) return;
     if (l->count >= GBR_LOG_MAX) {               /* keep the oldest: they explain the rest */
         l->dropped++;
         return;

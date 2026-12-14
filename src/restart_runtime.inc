@@ -58,6 +58,7 @@ static u32 restart_clock_ms(void) { return (u32)((u64)sceKernelGetSystemTimeWide
 
 static void restart_log(int code, s32 a, s32 b, s32 c)
 {
+    if (!r_cfg.diag) return;
     gbr_log_put(&r_log, restart_clock_ms(), code, 0, a, b, c);
 }
 
@@ -318,7 +319,7 @@ static int restart_flush(u32 now, int startup_failed)
     gbr_ent e;
     int size;
     u32 dropped;
-    if (!r_log.count && r_header_done) return 1;
+    if (!r_cfg.diag || (!r_log.count && r_header_done)) return 1;
     /* After the 120 s PENDING line of a call that never returned is on disk,
      * storage stays quiet, so a forced power-off cannot interrupt a write.
      * Lifted only if the call returns after all. */
@@ -486,6 +487,7 @@ static void restart_init(void)
     if (!restart_enabled()) return;
     r_start_us = now_us();
     gbr_log_init(&r_log);
+    r_log.disabled = !r_cfg.diag;
     gbr_fsm_init(&r_fsm);
     gbr_hold_init(&r_hold);
     restart_log(GBR_L_BOOT, GBR_BUILD_ID, (s32)g_devkit, (s32)r_mode);

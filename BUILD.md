@@ -1,4 +1,4 @@
-# Building GOBTENHANCED 0.1.0-rc6
+# Building GOBTENHANCED 0.1.0-rc7
 
 Use PSPDEV with PSPSDK and GNU Make. Run the following in a disposable copy of this source directory with PSPDEV's bin directory on PATH.
 
@@ -18,4 +18,4 @@ The plugin verifies the live PSP modules before using firmware-specific addresse
 
 `src/fingerprints.inc` is a checked-in build input. The optional generator under `tools` documents how it was produced from three privately held inputs. It outputs fingerprints and verification metadata. Running it is unnecessary when building from this tree. Keep firmware and runtime records private.
 
-The RC6 PSPDEV build used GCC 15.2.0. Other toolchain versions may produce different bytes.
+The RC7 PSPDEV build used GCC 15.2.0. Other toolchain versions may produce different bytes.
