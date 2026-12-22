@@ -40,7 +40,11 @@ See the [user guide](GUIDE.md) to change the shortcut, adjust settings or troubl
 
 <p align="center"><img src="assets/license.png" width="800" alt="License"></p>
 
-The original plugin code is available under the [MIT License](LICENSE). Thanks to JJS for [btfree](NOTICE.txt), which informed the pairing fix. See [third-party notices](THIRD_PARTY.txt).
+The original plugin code is licensed under [GNU GPLv3](LICENSE) (GPL-3.0-only). Thanks to JJS for [btfree](NOTICE.txt), which informed the pairing fix. See [third-party notices](THIRD_PARTY.txt).
+
+Earlier releases retain the license they shipped with.
+
+Copyright (c) 2026 GOBTENHANCED contributors.
 
 <details>
 <summary align="center"><img src="assets/technical-details.png" width="800" alt="Technical Details"></summary>
