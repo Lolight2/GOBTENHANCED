@@ -20,7 +20,7 @@ static u32 r_entry_ms, r_hooks_ms, r_ready_since;
 static volatile int r_init_ready;
 static int r_startup_logged, r_ready, r_inherited_mute;
 static volatile int r_dispatch_refusal;
-static u32 r_mode, r_apitype, r_start_us, r_last_flush, r_last_observe;
+static u32 r_apitype, r_start_us, r_last_flush, r_last_observe;
 static u32 r_imp_uid, r_imp_text, r_imp_ptr, r_imp_get, r_imp_set;
 static int r_imp_checked, r_imp_ok, r_log_off, r_header_done, r_boot_flushed, r_short_logs, r_quiet;
 enum { AUTO_INACTIVE, AUTO_BASELINE, AUTO_SETTLING, AUTO_CONSUMED };
@@ -585,6 +585,7 @@ static int restart_reserve(u32 now, int automatic)
 }
 
 static void op_start(int act, int arg);
+static int op_ready(void);
 static void session_events(u32 now);
 
 static void restart_submit(int act)
@@ -606,6 +607,13 @@ static void restart_trigger(u32 now, u32 held, int automatic)
         if (r_cfg.mute && (r_obs.mute < 0 || (r_obs.mute == 0 &&
             (r_mute_adopt || !restart_storage_safe(now, 0))))) {
             restart_log(GBR_L_REFUSED, GBR_R_MUTE, 0, (s32)r_fsm.att);
+            r_fsm.flush = 1;
+            return;
+        }
+        /* No cooldown reservation, mute intent or radio switch without an
+         * executor. A failed GAME allocation can be retried on a later hold. */
+        if (!op_ready()) {
+            restart_log(GBR_L_STARTUP_FAILED, -1, 0, 0);
             r_fsm.flush = 1;
             return;
         }

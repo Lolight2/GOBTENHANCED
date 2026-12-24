@@ -76,6 +76,8 @@ static gbk_log g_log;
 static gbk_obs g_obs;
 
 static STMOD_HANDLER g_prev_handler;
+static u32 r_mode;
+static volatile u32 g_game_save_epoch;
 /* g_evf: worker tick/quit; g_evf_op: op-thread requests. ONE waiter each - a
  * flag without PSP_EVENT_WAITMULTIPLE rejects a second waiter (EVF_MULTI);
  * 0.2.0-0.4.0-rc1 shared one flag; an op wait error exited the thread.
@@ -458,6 +460,13 @@ static int asdiag_live(void)
 static int on_module_start(SceModule2 *mod)
 {
     if (mod && !g_quit) {
+        /* Notify the worker only. Never wait, inspect the dialog or touch files
+         * in the loader. Do not match the permanent sceUtility_Driver. */
+        if (r_mode == GBR_MODE_GAME &&
+            (!strcmp(mod->modname, "sceVshSDUtility_Module") ||
+             !strcmp(mod->modname, "sceVshSDAuto_Module") ||
+             !strcmp(mod->modname, "sceVshSDPlugin_Module")))
+            ++g_game_save_epoch;
         pair_apply(mod);
         hq_install(mod);
         if (strcmp(mod->modname, "sceBSMan") == 0) asdiag_setup();
@@ -615,10 +624,34 @@ static int op_thread(SceSize args, void *argp)
     return 0;
 }
 
+/* Only the coordinator can request an operation. In GAME the second stack
+ * is unnecessary until then. Keep it for subsequent operations and never
+ * try to unload a thread that may be inside the Bluetooth service. */
+static int op_ready(void)
+{
+    SceUID id;
+    if (g_quit) return 0;
+    if (g_opthr >= 0) return 1;
+    if (r_mode != GBR_MODE_GAME || g_suspended) return 0;
+    id = sceKernelCreateThread("GOBTENHANCEDOp", op_thread, 0x60, 0x4000, 0, NULL);
+    if (id < 0) return 0;
+    if (g_quit || g_suspended || sceKernelStartThread(id, 0, NULL) < 0) {
+        sceKernelDeleteThread(id);
+        return 0;
+    }
+    g_opthr = id;
+    return !g_quit && !g_suspended;
+}
+
 static void op_start(int act, int arg)
 {
     g_op_act = act;
     g_op_arg = arg;
+    if (!op_ready()) {
+        g_op_result = (int)0x80000001;
+        g_op_state = GBK_OP_DONE;
+        return;
+    }
     g_op_result = 0;
     g_op_state = GBK_OP_BUSY;
     sceKernelSetEventFlag(g_evf_op, EV_OP);
@@ -856,6 +889,9 @@ static int astart_request(u32 now, int trig)
         if (trig == GBK_TRIG_AUTO && gbk_as_transient(why)) g_as_skip_logged_gen = g_sess.gen;
         return why;
     }
+    /* No thread means no Sony call. Leave the normal bounded retry window
+     * open instead of consuming this session's single audio start. */
+    if (!op_ready()) return GBK_AS_OP_BUSY;
     /* a: generation | trigger << 24;  b: A2DP state | handle << 16 */
     logev(GBK_L_AS_CALL, gen_trig(trig), st_handle(in.a2dp_state, in.handle));
     gbk_as_called(&g_as, g_sess.gen, now);
@@ -923,10 +959,25 @@ static void astart_auto(u32 now)
     else if (r == GBK_ASCH_CANCEL) logev(GBK_L_AS_CANCEL, arg, gen_trig(GBK_TRIG_AUTO));
 }
 
+static int game_waiting_for_audio(void)
+{
+    return r_mode == GBR_MODE_GAME && !g_suspended && !g_sess.present &&
+           g_obs.a2dp_ok && g_obs.a2dp == GBK_A2DP_NONE &&
+           !g_as.pending && !g_as.inhibit && !gbk_rec_active(&g_rec) &&
+           g_op_state == GBK_OP_IDLE && r_fsm.st == GBR_S_IDLE &&
+           !g_mute.owned && !g_mute_acq && !r_mute_record &&
+           /* The check for a carried mute waits for storage to settle. If
+            * already unmuted, that pending check is not active recovery. */
+           (!r_mute_adopt || g_obs.mute == 0) &&
+           r_transition_state != AUTO_BASELINE && r_transition_state != AUTO_SETTLING;
+}
+
 static int worker(SceSize args, void *argp)
 {
     u32 last_obs, now;
     int act, wait_err_reported = 0;
+    u32 save_epoch = 0, pause_start = 0;
+    int pause_idle = 0;
     (void)args; (void)argp;
     if (r_mode == GBR_MODE_GAME) {
         /* Let game loading proceed while the worker holds off all Bluetooth
@@ -959,6 +1010,23 @@ static int worker(SceSize args, void *argp)
             wait_err_reported = g_op_wait_err;     /* don't flood the log on a persistent error */
         }
         now = now_us();
+        /* While genuinely disconnected, let the save picker initialize.
+         * One bounded pause per burst, even if a module remains resident.
+         * Never postpone an active stream, mute handback or radio recovery. */
+        int idle_game = game_waiting_for_audio();
+        u32 notice = g_game_save_epoch;
+        if (notice != save_epoch) {
+            save_epoch = notice;
+            if (idle_game && !pause_idle) {
+                pause_idle = 1;
+                pause_start = now;
+                gbr_hold_init(&r_hold);
+            }
+        }
+        if (pause_idle) {
+            if (idle_game && now - pause_start < 1000000u) continue;
+            pause_idle = 0;
+        }
         u32 buttons = 0;
         int sampled = !g_suspended && restart_enabled() && read_buttons(&buttons);
         speaker_completion(now);
@@ -971,7 +1039,7 @@ static int worker(SceSize args, void *argp)
             continue;
         if (fast || op == GBK_OP_DONE ||
             now - last_obs >= (gbk_rec_active(&g_rec) ? OBS_ACTIVE_US : OBS_IDLE_US) ||
-            (!gbk_rec_active(&g_rec) && presence_changed())) {
+            (!idle_game && !gbk_rec_active(&g_rec) && presence_changed())) {
             observe();                               /* never decide on a pre-call snapshot */
             last_obs = now;
             observed = 1;
@@ -1095,16 +1163,20 @@ static int start_threads(void)
         g_evf = g_evf_op = -1;
         return 0;
     }
-    g_opthr = sceKernelCreateThread("GOBTENHANCEDOp", op_thread, 0x60, 0x4000, 0, NULL);
+    if (r_mode != GBR_MODE_GAME)
+        g_opthr = sceKernelCreateThread("GOBTENHANCEDOp", op_thread, 0x60, 0x4000, 0, NULL);
     g_worker = sceKernelCreateThread("GOBTENHANCED", worker, 0x70, 0x2000, 0, NULL);
-    if (g_opthr >= 0 && g_worker >= 0 && sceKernelStartThread(g_opthr, 0, NULL) >= 0) {
+    if (g_worker >= 0 && (r_mode == GBR_MODE_GAME ||
+            (g_opthr >= 0 && sceKernelStartThread(g_opthr, 0, NULL) >= 0))) {
         if (sceKernelStartThread(g_worker, 0, NULL) >= 0) return 1;
-        g_quit = 1;                                  /* op thread exits on EV_QUIT */
-        sceKernelSetEventFlag(g_evf_op, EV_QUIT);
-        sceKernelDeleteThread(g_worker);
-        g_worker = -1;
-        sceKernelUnregisterSysEventHandler(&g_sysevent);
-        return -1;                                   /* a thread may still run: stay resident */
+        if (g_opthr >= 0) {
+            g_quit = 1;                              /* op thread exits on EV_QUIT */
+            sceKernelSetEventFlag(g_evf_op, EV_QUIT);
+            sceKernelDeleteThread(g_worker);
+            g_worker = -1;
+            sceKernelUnregisterSysEventHandler(&g_sysevent);
+            return -1;                               /* a thread may still run: stay resident */
+        }
     }
     if (g_worker >= 0) { sceKernelDeleteThread(g_worker); g_worker = -1; }
     if (g_opthr >= 0) { sceKernelDeleteThread(g_opthr); g_opthr = -1; }

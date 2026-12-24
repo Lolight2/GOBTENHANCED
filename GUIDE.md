@@ -1,12 +1,14 @@
 # GO Enhance Your Bluetooth!
 
-**GOBTENHANCED 0.1.0-rc7** for PSP Go
+**GOBTENHANCED 0.1.0-rc8** for PSP Go
 
-The plugin helps your PSP Go pair with Bluetooth headphones and get sound back when a game goes silent. RC7 turns both diagnostic logs off by default.
+The plugin helps your PSP Go pair with Bluetooth headphones and get sound back when a game goes silent. RC8 fixes a freeze when loading a save in Lumines II.
+
+**Upgrading from RC7?** Replace `gobt.prx` wherever you installed it. Keep your `gobt.ini` and plugin entries. If you disabled the GAME entry for Lumines II, turn it back on.
 
 ## Hardware coverage
 
-Earlier builds were tested on a PSP Go running 6.60 PRO-B10 with Infinity 2. RC7 has been checked in emulation. RC7 on hardware, ARK-4, other custom firmware and 6.61 remain unverified.
+On a PSP Go running 6.60 with ARK-5 5.3.0 and cIPL, Lumines II started, loaded an existing save and connected to earbuds during play. Earlier builds were tested on 6.60 PRO-B10 with Infinity 2. ARK-4 and firmware 6.61 remain untested.
 
 ## Bluetooth recovery
 
@@ -42,16 +44,30 @@ With default settings, wait at least 20 seconds after Bluetooth turns back on be
 
 ## Installation
 
+Back up any existing settings before copying files. Use the instructions for your custom firmware. If you already use **btfree**, disable it because GOBTENHANCED includes the same pairing fix.
+
+### ARK-5
+
+Copy the contents of `INTERNAL` to the root of your Go’s internal storage. In `ef0:/seplugins/PLUGINS.TXT`, add each line once. Keep your other plugins.
+
+```text
+vsh, ef0:/seplugins/gobt/gobt.prx, on
+game, ef0:/seplugins/gobt/gobt.prx, on
+pops, ef0:/seplugins/gobt/gobt.prx, on
+```
+
+These entries also cover games on the card. Avoid duplicate entries in other ARK lists. When transfers finish, safely eject the Go, leave USB mode and restart it.
+
 ### PRO-B
 
-The plugin keeps the original `gobt` folder and filenames so existing installations can upgrade in place. Use the same `gobt.prx` on both drives and a single `gobt.ini` on INTERNAL. Add each line once to the listed files in `seplugins`, preserving other plugins.
+Copy the contents of `INTERNAL` to the root of internal storage. If you play from a card, copy the contents of `SD` to the card root too. Use a single `gobt.ini` on INTERNAL. Add each line once to the listed files in `seplugins`, preserving other plugins.
 
 | Drive | Files | Entry |
 | --- | --- | --- |
 | INTERNAL | `vsh.txt`, `GAME.TXT`, `POPS.TXT` | `ef0:/seplugins/gobt/gobt.prx 1` |
 | SD | `GAME.TXT`, `POPS.TXT` | `ms0:/seplugins/gobt/gobt.prx 1` |
 
-Leave the SD VSH list free of GOBTENHANCED. GOBTENHANCED already includes the same pairing fix as **btfree**, so we recommend disabling btfree if you have it installed.
+Leave the SD VSH list free of GOBTENHANCED. When transfers finish, safely eject the Go, leave USB mode and restart it.
 
 ### ARK-4 (untested)
 

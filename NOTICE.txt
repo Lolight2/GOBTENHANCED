@@ -1,5 +1,10 @@
 GO Enhance Your Bluetooth! (GOBTENHANCED)
 
+Copyright (c) 2026 GOBTENHANCED contributors.
+Original plugin code is licensed under GNU GPL version 3 only (GPL-3.0-only).
+See LICENSE and THIRD_PARTY.txt. Corresponding source for 0.1.0-rc8 is at
+https://github.com/Lolight2/GOBTENHANCED/releases/tag/v0.1.0-rc8
+
 Pairing compatibility follows the behavior of btfree by JJS.
 https://github.com/PSP-Archive/btfree/tree/730216b018cdb6351394713e0f59d4c62bfc2039
 
@@ -7,6 +12,6 @@ GoBtKeeper independently implemented the device-class check change
 using the two patch locations and instruction values. The corrected
 btfree fork informed the use of instruction checks and cache synchronization.
 
-RC7 verifies live modules using SHA-256 fingerprints, relocation hints
+The plugin verifies live modules using SHA-256 fingerprints, relocation hints
 and explicit patch and address checks. The fingerprints were generated
 locally. No firmware images or reference instruction arrays are included.
